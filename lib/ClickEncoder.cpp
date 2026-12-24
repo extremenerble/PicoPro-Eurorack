@@ -62,6 +62,16 @@ ClickEncoder::ClickEncoder(uint8_t A, uint8_t B, uint8_t BTN, uint8_t stepsPerNo
   pinMode(pinB, configType);
   pinMode(pinBTN, configType);
 
+#if ENC_DECODER == ENC_FLAKY
+  // table decoder state: bit 1 = A, bit 0 = B
+  if (digitalRead(pinA) == pinsActive) {
+    last |= 2;
+  }
+
+  if (digitalRead(pinB) == pinsActive) {
+    last |= 1;
+  }
+#else
   if (digitalRead(pinA) == pinsActive) {
     last = 3;
   }
@@ -69,6 +79,7 @@ ClickEncoder::ClickEncoder(uint8_t A, uint8_t B, uint8_t BTN, uint8_t stepsPerNo
   if (digitalRead(pinB) == pinsActive) {
     last ^=1;
   }
+#endif
 }
 
 // ----------------------------------------------------------------------------
@@ -105,7 +116,7 @@ void ClickEncoder::service(void)
     last |= 1;
   }
 
-  uint8_t tbl = pgm_read_byte(&table[last]);
+  int8_t tbl = pgm_read_byte(&table[last]);
   if (tbl) {
     delta += tbl;
     moved = true;
