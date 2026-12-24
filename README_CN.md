@@ -60,6 +60,8 @@ PicoPro Eurorack 是一套基于4HPico DSP的二次开发模块，面向 RP2350 
 - `routing`：`stereo` 保持左右输入独立；`mono*2` 将 `(L+R)/2`
   同时送入两路 DSP 输入及干声路径，平均混合避免直接相加溢出。仅输出的合成器不受影响。
 - `rotation`：默认 `normal`；`reverse` 将屏幕旋转 180 度
+- `enc dir`：如果顺时针旋转编码器时数值减小，请选择 `reverse`
+- `enc step`：默认 `full`；如果编码器每转一格会移动两步，请选择 `half`。两项编码器设置对所有应用和启动选择器生效
 - `calibration`：使用0-3V的4级输入进行校准
 
 

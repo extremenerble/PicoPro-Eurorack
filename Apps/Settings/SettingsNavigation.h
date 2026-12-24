@@ -6,11 +6,14 @@
 struct SettingsNavigation {
   enum Level { ROOT, CONFIRM_CALIBRATION, PROCESS };
   enum Action { NONE, EDIT_SETTING, COMMIT_SETTING, BEGIN_CALIBRATION, CAPTURE, SAVE };
+  enum RootPage : uint8_t {
+    ROUTING, ROTATION, ENCODER_DIRECTION, ENCODER_STEP, CALIBRATION, ROOT_PAGES
+  };
   Level level = ROOT;
   uint8_t page = 0;
   bool editing = false;
   uint8_t value = 0;
-  uint8_t count() const { return level == ROOT ? 3 : level == PROCESS ? 9 : 2; }
+  uint8_t count() const { return level == ROOT ? ROOT_PAGES : level == PROCESS ? 9 : 2; }
   void rotate(int16_t delta) {
     if (level == ROOT && editing) {
       if (delta % 2) value ^= 1;
@@ -22,13 +25,13 @@ struct SettingsNavigation {
   }
   Action click() {
     if (level == ROOT) {
-      if (page < 2) {
+      if (page < CALIBRATION) {
         editing = !editing;
         return editing ? EDIT_SETTING : COMMIT_SETTING;
       }
       level = CONFIRM_CALIBRATION; page = 0; // NO is always the safe default.
     } else if (level == CONFIRM_CALIBRATION) {
-      if (page == 0) { level = ROOT; page = 2; }
+      if (page == 0) { level = ROOT; page = CALIBRATION; }
       else { level = PROCESS; page = 0; return BEGIN_CALIBRATION; }
     } else {
       if (page < 8) return CAPTURE;

@@ -211,6 +211,8 @@ static inline int PicoBootLoadSystemSettings(PicoBootSystemSettings *out) {
   if (out == NULL) return 0;
   out->audio_routing = PICO_BOOT_AUDIO_STEREO;
   out->screen_rotation = PICO_BOOT_SCREEN_NORMAL;
+  out->encoder_direction = PICO_BOOT_ENCODER_NORMAL;
+  out->encoder_step = PICO_BOOT_ENCODER_FULL_STEP;
   PicoBootConfig cfg;
   if (!PicoBootLoadConfig(&cfg)) return 0;
   *out = PicoBootSystemSettingsFromFlags(cfg.reserved0);

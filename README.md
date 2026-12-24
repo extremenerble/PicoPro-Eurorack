@@ -61,6 +61,9 @@ Apps and slot assignments are defined in [`Bootloader/apps.json`](Bootloader/app
   `(L+R)/2` to both DSP input paths and dry paths. Averaging avoids overflow from
   direct summation. Output-only synthesizers are unaffected.
 - `rotation`: `normal` is the default; `reverse` rotates the screen by 180 degrees.
+- `enc dir`: choose `reverse` if turning the encoder clockwise decreases values.
+- `enc step`: `full` is the default; choose `half` if each encoder click moves
+  two steps instead of one. Both encoder options apply to every app and the app selector.
 - `calibration`: calibrates using four input voltage levels from 0 to 3 V.
 
 ## Internal routing

@@ -47,6 +47,8 @@ static uint8_t oled_buffer[OLED_WIDTH * OLED_PAGES];
 static uint8_t oled_packet[1u + sizeof(oled_buffer)] = {0x40u};
 static uint8_t encoder_last;
 static int8_t encoder_delta;
+static bool encoder_reversed;
+static bool encoder_half_step;
 
 static void oled_clear(void);
 static void oled_flush(void);
@@ -186,23 +188,25 @@ static void encoder_init(void) {
 
 static int8_t encoder_read(void) {
   static const int8_t table[16] = {
-    0, -1, 1, 0,
-    1, 0, 0, -1,
-    -1, 0, 0, 1,
+    // Same direction as ClickEncoder in the apps.
     0, 1, -1, 0,
+    -1, 0, 0, 1,
+    1, 0, 0, -1,
+    0, -1, 1, 0,
   };
   const uint8_t current = (gpio_get(ENCA_IN) ? 2u : 0u) | (gpio_get(ENCB_IN) ? 1u : 0u);
   const uint8_t index = (encoder_last << 2u) | current;
   encoder_last = current;
   encoder_delta += table[index & 0x0fu];
-  if (encoder_delta >= SELECT_ENCODER_STEPS) {
-    encoder_delta = 0;
-    return 1;
-  }
-  if (encoder_delta <= -SELECT_ENCODER_STEPS) {
-    encoder_delta = 0;
-    return -1;
-  }
+
+  // Report steps only when both contacts match. Full step counts with both
+  // open and with both closed (two per cycle); half step counts only with both
+  // open (one per cycle).
+  if (current != 3u && (encoder_half_step || current != 0u)) return 0;
+  const int8_t delta = encoder_reversed ? -encoder_delta : encoder_delta;
+  encoder_delta = 0;
+  if (delta >= SELECT_ENCODER_STEPS) return 1;
+  if (delta <= -SELECT_ENCODER_STEPS) return -1;
   return 0;
 }
 
@@ -286,7 +290,10 @@ int main(void) {
   apply_cpu_frequency(&cfg);
 
   const bool returned_from_app = take_return_from_app_flag();
-  oled_init(PicoBootSystemSettingsFromFlags(cfg.reserved0).screen_rotation == PICO_BOOT_SCREEN_REVERSE);
+  const PicoBootSystemSettings settings = PicoBootSystemSettingsFromFlags(cfg.reserved0);
+  encoder_reversed = settings.encoder_direction == PICO_BOOT_ENCODER_REVERSE;
+  encoder_half_step = settings.encoder_step == PICO_BOOT_ENCODER_HALF_STEP;
+  oled_init(settings.screen_rotation == PICO_BOOT_SCREEN_REVERSE);
   if (!returned_from_app) {
     play_boot_animation();
   }

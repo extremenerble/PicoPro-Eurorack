@@ -9,12 +9,20 @@ void PicoProSystemSettingsBegin();
 void PicoProApplySystemSettings(const PicoBootSystemSettings &settings);
 extern uint8_t picoProAudioRoutingMode;
 extern uint8_t picoProScreenRotationMode;
+extern uint8_t picoProEncoderDirectionMode;
+extern uint8_t picoProEncoderStepMode;
 
 static inline bool PicoProMonoInputEnabled() {
   return __atomic_load_n(&picoProAudioRoutingMode, __ATOMIC_RELAXED) == PICO_BOOT_AUDIO_MONO_X2;
 }
 static inline bool PicoProScreenReversed() {
   return __atomic_load_n(&picoProScreenRotationMode, __ATOMIC_RELAXED) == PICO_BOOT_SCREEN_REVERSE;
+}
+static inline bool PicoProEncoderReversed() {
+  return __atomic_load_n(&picoProEncoderDirectionMode, __ATOMIC_RELAXED) == PICO_BOOT_ENCODER_REVERSE;
+}
+static inline bool PicoProEncoderHalfStep() {
+  return __atomic_load_n(&picoProEncoderStepMode, __ATOMIC_RELAXED) == PICO_BOOT_ENCODER_HALF_STEP;
 }
 static inline void PicoProRouteAudioInput(int32_t &left, int32_t &right) {
   if (!PicoProMonoInputEnabled()) return;

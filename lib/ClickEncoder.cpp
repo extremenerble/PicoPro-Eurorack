@@ -11,6 +11,7 @@
 // RH added button edge events which are needed sometimes Dec 2025
 
 #include "ClickEncoder.h"
+#include "PicoSystemRuntime.h"
 
 // ----------------------------------------------------------------------------
 // Button configuration (values for 1ms timer service calls)
@@ -118,7 +119,7 @@ void ClickEncoder::service(void)
 
   int8_t tbl = pgm_read_byte(&table[last]);
   if (tbl) {
-    delta += tbl;
+    delta += PicoProEncoderReversed() ? -tbl : tbl;
     moved = true;
   }
 #elif ENC_DECODER == ENC_NORMAL
@@ -136,7 +137,8 @@ void ClickEncoder::service(void)
 
   if (diff & 1) {            // bit 0 = step
     last = curr;
-    delta += (diff & 2) - 1; // bit 1 = direction (+/-)
+    const int8_t direction = (diff & 2) - 1; // bit 1 = direction (+/-)
+    delta += PicoProEncoderReversed() ? -direction : direction;
     moved = true;
   }
 #else
@@ -248,6 +250,9 @@ void ClickEncoder::service(void)
 int16_t ClickEncoder::getValue(void)
 {
   int16_t val;
+  // stepsPerNotch gives the half-step rate; full step counts twice as many.
+  const uint8_t steps = !PicoProEncoderHalfStep() && this->steps > 1
+                            ? this->steps / 2 : this->steps;
 
   cli();
   val = delta;

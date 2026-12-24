@@ -3,6 +3,28 @@
 #include <PicoSystemRuntime.h>
 #include <../Fonts/Picopixel.h>
 
+namespace {
+
+// Each two-way setting: menu label, then the text for values 0 and 1.
+struct SettingText { const char *label; const char *values[2]; };
+const SettingText kSettings[SettingsNavigation::CALIBRATION] = {
+  {"routing", {"stereo", "mono*2"}},
+  {"rotation", {"normal", "reverse"}},
+  {"enc dir", {"normal", "reverse"}},
+  {"enc step", {"full", "half"}},
+};
+
+uint8_t &settingValue(PicoBootSystemSettings &settings, uint8_t page) {
+  switch (page) {
+    case SettingsNavigation::ROUTING: return settings.audio_routing;
+    case SettingsNavigation::ROTATION: return settings.screen_rotation;
+    case SettingsNavigation::ENCODER_DIRECTION: return settings.encoder_direction;
+    default: return settings.encoder_step;
+  }
+}
+
+}  // namespace
+
 void SettingsUI::begin(bool displayOK, bool down, uint32_t now) {
   displayOK_ = displayOK;
   buttonDown_ = down;
@@ -10,6 +32,8 @@ void SettingsUI::begin(bool displayOK, bool down, uint32_t now) {
   // setup() already loaded BootConfig into the shared runtime cache.
   settings_.audio_routing = PicoProMonoInputEnabled();
   settings_.screen_rotation = PicoProScreenReversed();
+  settings_.encoder_direction = PicoProEncoderReversed();
+  settings_.encoder_step = PicoProEncoderHalfStep();
   if (displayOK_) {
     display_.invertDisplay(false);
     PicoProApplyDisplayRotation(display_);
@@ -30,12 +54,11 @@ void SettingsUI::service(int16_t rotation, bool down, uint32_t now) {
   if (button_.service(down, rotation != 0, now)) {
     const auto action = navigation_.click();
     if (action == SettingsNavigation::EDIT_SETTING) {
-      navigation_.value = navigation_.page == 0 ? settings_.audio_routing : settings_.screen_rotation;
+      navigation_.value = settingValue(settings_, navigation_.page);
       saveError_ = false;
     } else if (action == SettingsNavigation::COMMIT_SETTING) {
       PicoBootSystemSettings next = settings_;
-      if (navigation_.page == 0) next.audio_routing = navigation_.value;
-      else next.screen_rotation = navigation_.value;
+      settingValue(next, navigation_.page) = navigation_.value;
       saveError_ = !PicoBootSaveSystemSettings(&next);
       if (!saveError_) {
         settings_ = next;
@@ -68,7 +91,7 @@ void SettingsUI::centered(const char *text, int16_t y) {
 }
 
 void SettingsUI::drawPageIndex() {
-  const char label[] = {char('1' + navigation_.page), '/', '3', '\0'};
+  const char label[] = {char('1' + navigation_.page), '/', char('0' + SettingsNavigation::ROOT_PAGES), '\0'};
   int16_t x, y;
   uint16_t width, height;
   display_.setFont(&Picopixel);
@@ -119,18 +142,21 @@ void SettingsUI::draw(uint32_t now) {
     display_.fillRect(0, 23, 64, 9, WHITE); display_.setTextColor(BLACK, WHITE);
     centered(navigation_.page == 0 ? "no" : "yes", 24);
   } else {
-    const uint8_t value = navigation_.editing ? navigation_.value :
-      (navigation_.page == 0 ? settings_.audio_routing : settings_.screen_rotation);
-    const char *valueText = navigation_.page == 0 ? (value ? "mono*2" : "stereo") :
-      navigation_.page == 1 ? (value ? "reverse" : "normal") : "process";
+    const char *label = "calibration";
+    const char *valueText = "process";
+    if (navigation_.page < SettingsNavigation::CALIBRATION) {
+      const uint8_t value = navigation_.editing ? navigation_.value
+                                                : settingValue(settings_, navigation_.page);
+      label = kSettings[navigation_.page].label;
+      valueText = kSettings[navigation_.page].values[value];
+    }
     centered(saveError_ ? "save err" : valueText, 10);
     drawNavigationArrows();
     drawPageIndex();
     if (navigation_.editing || buttonDown_) {
       display_.fillRect(0, 23, 64, 9, WHITE); display_.setTextColor(BLACK, WHITE);
     }
-    static const char *const labels[] = {"routing", "rotation", "calibration"};
-    centered(labels[navigation_.page], 24);
+    centered(label, 24);
   }
   display_.display();
 }
